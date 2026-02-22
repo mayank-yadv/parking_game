@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Park Master - 3D Parking Simulator Game">
+    <meta name="theme-color" content="#0a0a1a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Park Master - Parking Game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- ======== GAME CANVAS ======== -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- ======== MAIN MENU ======== -->
+    <div id="mainMenu" class="screen active">
+        <div class="menu-bg-animation"></div>
+        <div class="menu-content">
+            <div class="game-logo">
+                <h1 class="logo-text">PARK<span class="logo-accent">MASTER</span></h1>
+                <p class="logo-subtitle">PARKING SIMULATOR</p>
+            </div>
+            <div class="menu-buttons">
+                <button class="btn btn-primary btn-play" onclick="UI.showScreen('levelSelect')">
+                    <span class="btn-icon">🅿️</span> PLAY
+                </button>
+                <button class="btn btn-secondary" onclick="UI.showScreen('settingsScreen')">
+                    <span class="btn-icon">⚙️</span> SETTINGS
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======== LEVEL SELECT ======== -->
+    <div id="levelSelect" class="screen">
+        <div class="screen-header">
+            <button class="btn-back" onclick="UI.showScreen('mainMenu')">←</button>
+            <span class="screen-title">SELECT LEVEL</span>
+            <div class="spacer"></div>
+        </div>
+        <div class="levels-grid" id="levelsGrid"></div>
+    </div>
+
+    <!-- ======== SETTINGS ======== -->
+    <div id="settingsScreen" class="screen">
+        <div class="screen-header">
+            <button class="btn-back" onclick="UI.showScreen('mainMenu')">←</button>
+            <span class="screen-title">SETTINGS</span>
+            <div class="spacer"></div>
+        </div>
+        <div class="settings-content">
+            <div class="setting-item">
+                <span>Sound Effects</span>
+                <label class="toggle">
+                    <input type="checkbox" id="toggleSfx" checked onchange="AudioManager.toggleSfx(this.checked)">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="setting-item">
+                <span>Vibration</span>
+                <label class="toggle">
+                    <input type="checkbox" id="toggleVibration" checked>
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======== GAME HUD ======== -->
+    <div id="gameHUD" class="screen">
+        <!-- Top Bar -->
+        <div class="hud-top">
+            <button class="btn-pause" onclick="game.pause()">⏸</button>
+            <span class="hud-level" id="hudLevel">LEVEL 1</span>
+            <div class="hud-damage-wrap">
+                <span class="damage-label">DAMAGE</span>
+                <div class="damage-bar">
+                    <div class="damage-fill" id="damageFill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Timer -->
+        <div class="hud-timer" id="hudTimer">00:00</div>
+
+        <!-- Controls Area -->
+        <div class="controls-area">
+            <!-- Left: Brake + Gear Shifter -->
+            <div class="control-left">
+                <div class="pedal brake-pedal" id="brakePedal">BRAKE</div>
+                <div class="gear-shifter" id="gearShifter">
+                    <button class="gear-btn" data-gear="4" onclick="Input.shiftTo(4)">4</button>
+                    <button class="gear-btn" data-gear="3" onclick="Input.shiftTo(3)">3</button>
+                    <button class="gear-btn" data-gear="2" onclick="Input.shiftTo(2)">2</button>
+                    <button class="gear-btn" data-gear="1" onclick="Input.shiftTo(1)">1</button>
+                    <button class="gear-btn gear-neutral" data-gear="0" onclick="Input.shiftTo(0)">N</button>
+                    <button class="gear-btn gear-reverse" data-gear="-1" onclick="Input.shiftTo(-1)">R</button>
+                </div>
+            </div>
+
+            <!-- Center: Steering Wheel -->
+            <div class="control-center">
+                <div class="steering-wheel" id="steeringWheel">
+                    <div class="wheel-inner">
+                        <div class="wheel-spoke"></div>
+                        <div class="wheel-spoke s2"></div>
+                        <div class="wheel-hub"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Gas + Speed/Gear Display -->
+            <div class="control-right">
+                <div class="pedal gas-pedal" id="gasPedal">GAS</div>
+                <div class="hud-speed-gear">
+                    <div class="speedometer">
+                        <span class="speed-value" id="speedValue">0</span>
+                        <span class="speed-unit">KM/H</span>
+                    </div>
+                    <div class="gear-display">
+                        <span class="gear-label">GEAR</span>
+                        <span class="gear-value" id="gearValue">N</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======== PAUSE OVERLAY ======== -->
+    <div id="pauseOverlay" class="overlay">
+        <div class="overlay-box">
+            <h2 class="overlay-title">PAUSED</h2>
+            <button class="btn btn-primary" onclick="game.resume()">
+                <span class="btn-icon">▶️</span> RESUME
+            </button>
+            <button class="btn btn-secondary" onclick="game.restartLevel()">
+                <span class="btn-icon">🔄</span> RESTART
+            </button>
+            <button class="btn btn-secondary" onclick="game.quitToMenu()">
+                <span class="btn-icon">🏠</span> MENU
+            </button>
+        </div>
+    </div>
+
+    <!-- ======== LEVEL COMPLETE OVERLAY ======== -->
+    <div id="levelCompleteOverlay" class="overlay">
+        <div class="overlay-box">
+            <h2 class="overlay-title success-text">PARKED!</h2>
+            <div class="stars-display" id="starsDisplay">⭐⭐⭐</div>
+            <div class="result-stats">
+                <div class="stat-row"><span>Time</span><span id="resultTime">00:00</span></div>
+                <div class="stat-row"><span>Damage</span><span id="resultDamage">0%</span></div>
+                <div class="stat-row"><span>Accuracy</span><span id="resultAccuracy">100%</span></div>
+            </div>
+            <button class="btn btn-primary" onclick="game.nextLevel()">
+                <span class="btn-icon">➡️</span> NEXT LEVEL
+            </button>
+            <button class="btn btn-secondary" onclick="game.restartLevel()">
+                <span class="btn-icon">🔄</span> RETRY
+            </button>
+            <button class="btn btn-secondary" onclick="game.quitToMenu()">
+                <span class="btn-icon">🏠</span> MENU
+            </button>
+        </div>
+    </div>
+
+    <!-- ======== GAME OVER OVERLAY ======== -->
+    <div id="gameOverOverlay" class="overlay">
+        <div class="overlay-box">
+            <h2 class="overlay-title fail-text" id="gameOverMsg">TOO MUCH DAMAGE!</h2>
+            <button class="btn btn-primary" onclick="game.restartLevel()">
+                <span class="btn-icon">🔄</span> RETRY
+            </button>
+            <button class="btn btn-secondary" onclick="game.quitToMenu()">
+                <span class="btn-icon">🏠</span> MENU
+            </button>
+        </div>
+    </div>
+
+    <!-- ======== PORTRAIT WARNING ======== -->
+    <div id="portraitWarning">
+        <div class="portrait-content">
+            <span class="rotate-icon">📱</span>
+            <p>Rotate your phone to <strong>LANDSCAPE</strong></p>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/storage.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/level.js"></script>
+    <script src="js/car.js"></script>
+    <script src="js/collision.js"></script>
+    <script src="js/parking.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/input.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/game.js"></script>
+
+    <!-- Lock landscape -->
+    <script>
+        if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('landscape').catch(() => { });
+        }
+    </script>
+</body>
+
+</html>
